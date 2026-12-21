@@ -298,3 +298,8 @@ export function outputNameFor(inputName) {
   const base = String(inputName || 'bootanimation.zip').replace(/\.zip$/i, '') || 'bootanimation';
   return `${base}-ascii.zip`;
 }
+
+/** Flashable Magisk module name derived from the source archive name. */
+export function magiskNameFor(inputName) {
+  return outputNameFor(inputName).replace(/\.zip$/i, '-magisk.zip');
+}

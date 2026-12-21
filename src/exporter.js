@@ -12,6 +12,7 @@
  */
 
 import { outputNameFor, BootError } from './format.js';
+import { buildMagiskModule } from './magisk.js';
 import { renderAsciiFrame } from './renderer.js';
 import { yieldToMain } from './schedule.js';
 
@@ -34,10 +35,11 @@ function canvasToPngBlob(canvas) {
 /**
  * @param {object} project
  * @param {object} settings
- * @param {{onProgress?: Function, signal?: AbortSignal}} [options]
+ * @param {{onProgress?: Function, signal?: AbortSignal, mode?: 'ascii'|'magisk'}} [options]
  */
 export async function exportProject(project, settings, options = {}) {
-  const { onProgress = () => {}, signal } = options;
+  const { onProgress = () => {}, signal, mode = 'ascii' } = options;
+  const isMagisk = mode === 'magisk';
   const checkCancelled = () => {
     if (signal?.aborted) throw new ExportCancelledError();
   };
@@ -95,7 +97,12 @@ export async function exportProject(project, settings, options = {}) {
     }
   }
 
-  onProgress({ percent: 82, phase: 'pack', label: 'Packing bootanimation zip', detail: 'Storing frames uncompressed (STORE)' });
+  onProgress({
+    percent: 82,
+    phase: 'pack',
+    label: isMagisk ? 'Packing bootanimation payload' : 'Packing bootanimation zip',
+    detail: 'Storing frames uncompressed (STORE)',
+  });
   await yieldToMain();
   checkCancelled();
 
@@ -112,9 +119,9 @@ export async function exportProject(project, settings, options = {}) {
       (meta) => {
         if (signal?.aborted) return;
         onProgress({
-          percent: 82 + Math.min(100, meta.percent) * 0.175,
+          percent: 82 + Math.min(100, meta.percent) * (isMagisk ? 0.11 : 0.175),
           phase: 'pack',
-          label: 'Packing bootanimation zip',
+          label: isMagisk ? 'Packing bootanimation payload' : 'Packing bootanimation zip',
           detail: `${Math.round(meta.percent)}% written`,
         });
       },
@@ -125,6 +132,32 @@ export async function exportProject(project, settings, options = {}) {
   }
 
   checkCancelled();
+
+  if (isMagisk) {
+    onProgress({ percent: 93, phase: 'module', label: 'Packing Magisk module', detail: 'Adding installer, module.prop and customize.sh' });
+    await yieldToMain();
+    checkCancelled();
+
+    const module = await buildMagiskModule(archiveBlob, {
+      sourceName: project.sourceName,
+      frameCount: total,
+      extraCount: project.extras.length,
+      checkCancelled,
+      onProgress: (ratio) => {
+        onProgress({
+          percent: 93 + ratio * 6.4,
+          phase: 'module',
+          label: 'Packing Magisk module',
+          detail: `${Math.round(ratio * 100)}% written`,
+        });
+      },
+    });
+
+    checkCancelled();
+    onProgress({ percent: 100, phase: 'done', label: 'Magisk module ready', detail: module.filename });
+    return module;
+  }
+
   onProgress({ percent: 100, phase: 'done', label: 'Archive ready', detail: outputNameFor(project.sourceName) });
 
   return {
@@ -133,5 +166,6 @@ export async function exportProject(project, settings, options = {}) {
     bytes: archiveBlob.size,
     frameCount: total,
     extraCount: project.extras.length,
+    mode: 'ascii',
   };
 }

@@ -4,7 +4,7 @@
 
 **Turn an Android `bootanimation.zip` into a colour-graded ASCII boot animation, right in the browser.**
 
-Drop in an archive, tune the glyphs and colour, preview the real loop timing, and download a ready-to-flash zip with ASCII PNG frames and a preserved `desc.txt`. No uploads, no server, no account.
+Drop in an archive, tune the glyphs and colour, preview the real loop timing, and download either a plain zip with ASCII PNG frames and a preserved `desc.txt`, or a flashable Magisk module that installs it for you. No uploads, no server, no account.
 
 ![booscii landing page](docs/landing.png)
 
@@ -15,6 +15,7 @@ Drop in an archive, tune the glyphs and colour, preview the real loop timing, an
 - **Real styling controls.** Four character ramps, five palettes, 36–180 columns, plus brightness, contrast, saturation and gamma.
 - **Live preview.** Play or scrub the converted animation with its actual timing, switch between ASCII and original frames, and jump straight to any part from the ribbon or recipe list.
 - **A valid export.** Frames are re-rendered as full-resolution PNGs at the folder and filename paths Android expects. The archive is written with STORE (no compression).
+- **Ready for Magisk.** The same export can be wrapped as a flashable Magisk module that places the animation on the media path your device actually boots from.
 - **Nothing lost along the way.** `audio.wav`, `trim.txt`, `$SYSTEM` resources and other non-frame files are copied byte-for-byte; extras and normalization changes are called out in the recipe notes.
 - **Friendly failure states.** Missing `desc.txt`, bad headers, unknown part types, empty part folders, corrupt images, oversized archives and non-zip files all report exactly what went wrong without leaving the landing page.
 
@@ -37,7 +38,7 @@ No zip handy? Choose **Try the demo animation** to load the bundled `samples/dem
 1. **Unpack.** The zip is read locally. `desc.txt` is parsed and validated, a single wrapping root folder is unwrapped when present, and every referenced frame is decoded. Junk files such as `__MACOSX` and `.DS_Store` are ignored.
 2. **Grade.** Each frame is averaged into a small glyph grid, graded and mapped onto the chosen character ramp, then drawn at full source resolution with JetBrains Mono.
 3. **Preview.** The recipe expands into a scrubable timeline: intro, loops, pauses and outro. Selecting a part jumps to its first frame.
-4. **Export.** Every source frame is re-rendered as a PNG and added to a new zip alongside the normalized descriptor and untouched extras. The download is named `<source-name>-ascii.zip`.
+4. **Export.** Every source frame is re-rendered as a PNG and added to a new zip alongside the normalized descriptor and untouched extras. The plain download is named `<source-name>-ascii.zip`. The Magisk download wraps that exact archive in a module named `<source-name>-ascii-magisk.zip` without re-rendering the frames.
 
 ## Export contract
 
@@ -47,9 +48,27 @@ No zip handy? Choose **Try the demo animation** to load the bundled `samples/dem
 | Frame paths | Same part folder and filename as the source, rendered at the width × height declared in `desc.txt`. |
 | Extras | Non-frame files, including `$SYSTEM` entries, are copied byte-for-byte. |
 | Archive | Entries are stored uncompressed (`STORE`) with `desc.txt` and part folders at the zip root. |
-| Output name | `<source-name>-ascii.zip`. |
+| Output name | `<source-name>-ascii.zip` (plain zip) and `<source-name>-ascii-magisk.zip` (Magisk module). |
 
 The normalized `desc.txt` is also what the recipe notes describe, so any cleanup or preservation warning is visible before export.
+
+## Flashable Magisk module
+
+The **Magisk zip** export produces a standard Magisk module. Flash it in the Magisk app (or a custom recovery that supports Magisk modules) and reboot. It needs root through Magisk **v20.4 or newer**.
+
+The module zip contains:
+
+| Entry | Purpose |
+| --- | --- |
+| `META-INF/com/google/android/update-binary` | Magisk module installer bootstrap. |
+| `META-INF/com/google/android/updater-script` | Contains `#MAGISK` so recoveries recognise the zip. |
+| `module.prop` | Module id, name, version and description. |
+| `customize.sh` | Runs after extraction, copies the animation to the right media path, sets permissions and removes the temporary payload folder. |
+| `payload/bootanimation.zip` | The byte-for-byte ASCII archive that the plain export downloads. |
+
+On install, `customize.sh` checks whether the device already keeps its boot animation in `/system/product/media` or `/product/media`; if so the animation is installed there as `/system/product/media/bootanimation.zip`, otherwise it goes to `/system/media/bootanimation.zip`. Install or update the module again after a system OTA that replaces the boot animation. Remove it from the Magisk app to restore the stock animation.
+
+The module id is derived from the source name (`booscii_ascii_<slug>`), so exporting two different source archives gives two independently installable modules.
 
 ## Preview vs. export
 
@@ -67,7 +86,7 @@ The export always uses the original count and pause values from `desc.txt`, neve
 - Maximum frames per archive: **500**.
 - Audio and other extras are preserved in the export, but are not played or previewed.
 - Each opened archive starts with default style settings.
-- Booscii produces the zip; flashing or installing it on a device is up to you.
+- Booscii produces the zip and Magisk module; flashing or installing them on a device is up to you. Magisk modules require root and a recent Magisk.
 
 ## Browser support
 
@@ -88,7 +107,8 @@ src/
   loader.js           validation, archive unpacking, frame decoding
   renderer.js         glyph ramps, palettes, glyph-atlas frame renderer
   preview.js          canvas player, timeline and transport
-  exporter.js         frame re-render and STORE zip assembly
+  exporter.js         frame re-render, STORE zip assembly and export modes
+  magisk.js           Magisk module packaging (module.prop, installer, customize.sh)
   demo.js             landing page live ASCII torus
   schedule.js         cooperative main-thread yielding
   app.js              UI wiring and state

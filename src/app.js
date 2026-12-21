@@ -10,6 +10,7 @@ import {
   BootError,
   formatBytes,
   formatTime,
+  magiskNameFor,
   outputNameFor,
 } from './format.js';
 import {
@@ -40,6 +41,8 @@ const els = {
   newZipBtn: $('new-zip-btn'),
   exportBtn: $('export-btn'),
   exportBtnSide: $('export-btn-side'),
+  magiskBtn: $('magisk-btn'),
+  magiskBtnSide: $('magisk-btn-side'),
   fileChip: $('file-chip'),
   fileChipName: $('file-chip-name'),
   fileChipMeta: $('file-chip-meta'),
@@ -699,6 +702,7 @@ function renderExportList(p) {
     },
     { label: 'Archive', value: 'STORE · uncompressed' },
     { label: 'Output', value: outputNameFor(p.sourceName) },
+    { label: 'Magisk zip', value: magiskNameFor(p.sourceName) },
   ];
 
   for (const row of rows) {
@@ -886,10 +890,12 @@ function triggerDownload(url, filename) {
 
 function setExporting(flag) {
   exporting = flag;
-  els.exportBtn.disabled = flag;
-  els.exportBtnSide.disabled = flag;
-  els.newZipBtn.disabled = flag;
-  els.exportBtn.setAttribute('aria-busy', flag ? 'true' : 'false');
+  for (const button of [els.exportBtn, els.exportBtnSide, els.magiskBtn, els.magiskBtnSide, els.newZipBtn]) {
+    button.disabled = flag;
+  }
+  for (const button of [els.exportBtn, els.magiskBtn]) {
+    button.setAttribute('aria-busy', flag ? 'true' : 'false');
+  }
 }
 
 function setExportProgress(progress) {
@@ -902,9 +908,9 @@ function setExportProgress(progress) {
   els.exportProgress.setAttribute('aria-valuenow', String(pct));
 }
 
-function showExportOverlay() {
+function showExportOverlay(mode = 'ascii') {
   exportReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  els.exportTitle.textContent = 'Building your ASCII zip';
+  els.exportTitle.textContent = mode === 'magisk' ? 'Building your Magisk module' : 'Building your ASCII zip';
   els.exportDetail.textContent = 'Preparing archive…';
   els.exportBar.style.width = '0%';
   els.exportPercent.textContent = '0%';
@@ -937,12 +943,14 @@ function deliverExport(result) {
 
   revokeLastExportUrl();
   const url = URL.createObjectURL(result.blob);
+  const isMagisk = result.mode === 'magisk';
   lastExport = {
     url,
     filename: result.filename,
     bytes: result.bytes,
     frameCount: result.frameCount,
     extraCount: result.extraCount,
+    mode: result.mode || 'ascii',
   };
 
   triggerDownload(url, result.filename);
@@ -952,8 +960,10 @@ function deliverExport(result) {
     : '';
   showToast({
     kind: 'success',
-    title: 'Your ASCII boot animation is ready',
-    message: `${result.filename} · ${formatBytes(result.bytes)} · ${plural(result.frameCount, 'PNG frame')}${extraText}. It should be downloading now.`,
+    title: isMagisk ? 'Your Magisk module is ready' : 'Your ASCII boot animation is ready',
+    message: isMagisk
+      ? `${result.filename} · ${formatBytes(result.bytes)} · ${plural(result.frameCount, 'PNG frame')}${extraText}. Flash it in the Magisk app and reboot.`
+      : `${result.filename} · ${formatBytes(result.bytes)} · ${plural(result.frameCount, 'PNG frame')}${extraText}. It should be downloading now.`,
     duration: 12000,
     actions: [
       {
@@ -966,16 +976,18 @@ function deliverExport(result) {
   });
 }
 
-async function handleExport() {
+async function handleExport(mode = 'ascii') {
   if (!project || !settings || exporting || loading) return;
+  const exportMode = mode === 'magisk' ? 'magisk' : 'ascii';
 
   setExporting(true);
   exportAbort = new AbortController();
-  showExportOverlay();
+  showExportOverlay(exportMode);
   const startedAt = performance.now();
 
   try {
     const result = await exportProject(project, settings, {
+      mode: exportMode,
       signal: exportAbort.signal,
       onProgress: setExportProgress,
     });
@@ -1156,8 +1168,10 @@ function bindEvents() {
   });
 
   // Export ---------------------------------------------------------------
-  els.exportBtn.addEventListener('click', handleExport);
-  els.exportBtnSide.addEventListener('click', handleExport);
+  els.exportBtn.addEventListener('click', () => handleExport('ascii'));
+  els.exportBtnSide.addEventListener('click', () => handleExport('ascii'));
+  els.magiskBtn.addEventListener('click', () => handleExport('magisk'));
+  els.magiskBtnSide.addEventListener('click', () => handleExport('magisk'));
   els.exportCancelBtn.addEventListener('click', requestCancelExport);
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;

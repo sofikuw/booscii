@@ -6,17 +6,17 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0f1012">
   <title>Booscii — Turn bootanimation.zip into ASCII art</title>
-  <meta name="description" content="Drop in an Android bootanimation.zip and get back a ready-to-flash zip with colour-graded ASCII frames. Preview the boot animation live — everything happens in your browser.">
+  <meta name="description" content="Drop in an Android bootanimation.zip and get back a ready-to-flash ASCII zip or Magisk module with colour-graded ASCII frames. Preview the boot animation live — everything happens in your browser.">
   <link rel="canonical" href="https://sofikuw.is-not-a.dev/booscii/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="booscii">
   <meta property="og:title" content="Booscii — Turn bootanimation.zip into ASCII art">
-  <meta property="og:description" content="Drop in an Android bootanimation.zip and get back a ready-to-flash zip with colour-graded ASCII frames. Preview the boot animation live — everything happens in your browser.">
+  <meta property="og:description" content="Drop in an Android bootanimation.zip and get back a ready-to-flash ASCII zip or Magisk module with colour-graded ASCII frames. Preview the boot animation live — everything happens in your browser.">
   <meta property="og:url" content="https://sofikuw.is-not-a.dev/booscii/">
   <meta property="og:image" content="https://sofikuw.is-not-a.dev/booscii/docs/landing.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Booscii — Turn bootanimation.zip into ASCII art">
-  <meta name="twitter:description" content="Turn an Android bootanimation.zip into colour-graded ASCII frames, preview the loop, and export a ready-to-flash zip in your browser.">
+  <meta name="twitter:description" content="Turn an Android bootanimation.zip into colour-graded ASCII frames, preview the loop, and download a plain zip or flashable Magisk module in your browser.">
   <meta name="twitter:image" content="https://sofikuw.is-not-a.dev/booscii/docs/landing.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/dm-sans-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -46,6 +46,7 @@
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></symbol>
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.8L18.5 8v12.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M13.5 3.8V8h4.4M9.2 12.5h6.2M9.2 16h4.4"/></symbol>
       <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.8" y="4.5" width="16.4" height="4.5" rx="1.2"/><path d="M5.2 9v9a1.6 1.6 0 0 0 1.6 1.6h10.4a1.6 1.6 0 0 0 1.6-1.6V9M10 13h4"/></symbol>
+      <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13.4 3.2 5.8 13h4.9l-.9 7.8L18.2 11h-5.1l.3-7.8Z"/></symbol>
     </defs>
   </svg>
 
@@ -87,6 +88,10 @@
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
             <span id="export-btn-label">Export <span class="export-long">ASCII </span>zip</span>
           </button>
+          <button class="btn btn-secondary" id="magisk-btn" type="button" title="Download a flashable Magisk module" aria-label="Download a flashable Magisk module">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-flash"/></svg>
+            <span>Magisk<span class="magisk-long"> zip</span></span>
+          </button>
         </div>
       </div>
     </div>
@@ -99,7 +104,7 @@
         <div class="hero">
           <div class="hero-copy">
             <h1 id="hero-title">Turn your boot animation into ASCII art<span class="caret" aria-hidden="true"></span></h1>
-            <p class="lede">Drop in a <code>bootanimation.zip</code>. Booscii unpacks every frame, turns it into colour-graded ASCII, previews the real loop timing, and rebuilds a ready-to-flash zip in your browser.</p>
+            <p class="lede">Drop in a <code>bootanimation.zip</code>. Booscii unpacks every frame, turns it into colour-graded ASCII, previews the real loop timing, and rebuilds a ready-to-flash zip — or a Magisk module — in your browser.</p>
 
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop a bootanimation.zip here, or press Enter to browse for one">
               <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
@@ -179,7 +184,7 @@
             <li class="step-card">
               <span class="step-num">03</span>
               <h3>Preview and export</h3>
-              <p>Play the rebuilt animation with its real timing, then download a zip with ASCII PNG frames, untouched extras and a valid <code>desc.txt</code>.</p>
+              <p>Play the rebuilt animation with its real timing, then download the plain ASCII zip or a flashable Magisk module. Both carry the ASCII PNG frames, untouched extras and a valid <code>desc.txt</code>.</p>
               <div class="step-viz step-viz-rows" aria-hidden="true">
                 <span class="viz-row"><span>part0/0001.png</span><span class="viz-dim">source</span></span>
                 <span class="viz-row"><span>part0/0001.png</span><span class="viz-out">ASCII PNG</span></span>
@@ -313,10 +318,17 @@
             <section class="control-section control-export" aria-labelledby="sec-export">
               <div class="section-title"><h3 id="sec-export">Export contents</h3></div>
               <ul class="export-list" id="export-list"></ul>
-              <button class="btn btn-primary btn-block" id="export-btn-side" type="button">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
-                <span>Export ASCII zip</span>
-              </button>
+              <div class="export-actions">
+                <button class="btn btn-primary btn-block" id="export-btn-side" type="button">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
+                  <span>Download ASCII zip</span>
+                </button>
+                <button class="btn btn-secondary btn-block" id="magisk-btn-side" type="button">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-flash"/></svg>
+                  <span>Download flashable Magisk zip</span>
+                </button>
+              </div>
+              <p class="export-hint">The Magisk module flashes in the Magisk app and places the animation under <code>/system/media</code> or <code>/system/product/media</code> automatically. Root required.</p>
             </section>
           </div>
         </aside>

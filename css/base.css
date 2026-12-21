@@ -759,7 +759,8 @@ body.view-studio .header-center {
   #new-zip-btn span {
     display: none;
   }
-  .export-long {
+  .export-long,
+  .magisk-long {
     display: none;
   }
   .text-btn {
@@ -776,6 +777,13 @@ body.view-studio .header-center {
   }
   .btn {
     padding: 0 10px;
+  }
+  #magisk-btn {
+    width: 34px;
+    padding: 0;
+  }
+  #magisk-btn > span {
+    display: none;
   }
 }
 
