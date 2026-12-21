@@ -1,5 +1,7 @@
 # booscii
 
+### [Use booscii live →](https://sofikuw.is-not-a.dev/booscii/)
+
 **Turn an Android `bootanimation.zip` into a colour-graded ASCII boot animation, right in the browser.**
 
 Drop in an archive, tune the glyphs and colour, preview the real loop timing, and download a ready-to-flash zip with ASCII PNG frames and a preserved `desc.txt`. No uploads, no server, no account.
@@ -18,9 +20,9 @@ Drop in an archive, tune the glyphs and colour, preview the real loop timing, an
 
 ![booscii studio](docs/studio.png)
 
-## Quick start
+## Run locally
 
-There is no build step and nothing to install. From the project folder, serve it over HTTP:
+The hosted app lives at **<https://sofikuw.is-not-a.dev/booscii/>**. To run your own copy, there is no build step and nothing to install — serve the folder over HTTP:
 
 ```sh
 python3 -m http.server 8137 --bind 127.0.0.1
